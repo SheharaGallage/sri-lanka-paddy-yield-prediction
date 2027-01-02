@@ -24,14 +24,16 @@ def load_files():
     return data, linear, catboost
 
 
+st.set_page_config(page_title="Paddy Yield Prediction", page_icon="🌾", layout="wide")
 data, linear, catboost = load_files()
 
-st.title("Sri Lanka Paddy Yield Prediction")
+st.title("🌾 Sri Lanka Paddy Yield Prediction")
 st.write("Predict the paddy yield of a district for the next season.")
 
-# 1. The user chooses a district and season
-district = st.selectbox("District", sorted(data["district"].unique()))
-season = st.selectbox("Season", ["Maha", "Yala"])
+# 1. The user chooses a district and season in the left panel
+st.sidebar.header("Inputs")
+district = st.sidebar.selectbox("District", sorted(data["district"].unique()))
+season = st.sidebar.selectbox("Season", ["Maha", "Yala"])
 
 # The year to predict is the one after the last year in the data
 year = int(data[data["season"] == season]["year"].max()) + 1
@@ -44,16 +46,26 @@ if year - 1 not in history["year"].values:
 
 # 2. The user enters the conditions. The boxes start with the 10-year average.
 normal = history[history["year"] >= year - 10].mean(numeric_only=True)
-st.subheader(f"Conditions for {season} {year}")
-st.caption("The starting values are the averages of the last 10 years.")
-area = st.number_input("Area sown (hectares)", min_value=1.0,
-                       value=round(normal["area_sown_ha"], 1), key=f"area {district} {season}")
-rainfall = st.number_input("Total rainfall in the season (mm)", min_value=0.0,
-                           value=round(normal["rainfall_mm"], 1), key=f"rain {district} {season}")
-temperature = st.number_input("Average temperature (°C)", min_value=10.0, max_value=40.0,
-                              value=round(normal["avg_temp_c"], 1), key=f"temp {district} {season}")
+area = st.sidebar.number_input("Area sown (hectares)", min_value=1.0, format="%.0f", step=100.0,
+                               value=round(normal["area_sown_ha"], 0), key=f"area {district} {season}")
+rainfall = st.sidebar.number_input("Total rainfall (mm)", min_value=0.0, format="%.0f", step=10.0,
+                                   value=round(normal["rainfall_mm"], 0), key=f"rain {district} {season}")
+temperature = st.sidebar.number_input("Average temperature (°C)", min_value=10.0, max_value=40.0,
+                                      format="%.1f", step=0.1, value=round(normal["avg_temp_c"], 1),
+                                      key=f"temp {district} {season}")
+st.sidebar.caption("The starting values are the averages of the last 10 years.")
+clicked = st.sidebar.button("Predict yield", type="primary", width="stretch")
 
-if st.button("Predict yield"):
+st.subheader(f"{district}, {season} {year}")
+
+# Past yields for the chart
+chart = history[history["year"] >= year - 15][["year", TARGET]]
+chart = chart.rename(columns={TARGET: "Actual yield"})
+chart["Predicted yield"] = None
+
+if not clicked:
+    st.info("Check the inputs on the left, then click **Predict yield**.")
+else:
     # 3. Add the new season to the old data, so the past yields can be calculated.
     # Its yield is empty because that is what we want to predict.
     new_row = pd.DataFrame([{
@@ -73,14 +85,20 @@ if st.button("Predict yield"):
     # 5. Show the result and compare it with the last 5 years
     average = row["yield_avg_5yr"].iloc[0]
     change = (prediction - average) / average * 100
-    st.subheader("Result")
-    st.metric("Predicted yield", f"{prediction:,.0f} kg/ha", f"{change:+.1f}% vs 5-year average")
-    st.write(f"Expected harvest from {area:,.0f} ha sown: about "
-             f"**{prediction * area / 1000:,.0f} tonnes**, if all of it is harvested.")
+    col1, col2, col3 = st.columns(3)
+    col1.metric("Predicted yield", f"{prediction:,.0f} kg/ha",
+                f"{change:+.1f}% vs 5-year average", border=True, height="stretch")
+    col2.metric("5-year average", f"{average:,.0f} kg/ha", border=True, height="stretch")
+    col3.metric("Expected harvest", f"{prediction * area / 1000:,.0f} tonnes",
+                help="If all of the sown area is harvested", border=True, height="stretch")
     st.caption("On the test years, predictions were wrong by about 460 kg/ha on average.")
 
-    # 6. Show the past yields as a chart
-    st.subheader(f"Past {season} yields in {district} (kg/ha)")
-    past = history[history["year"] >= year - 15]
-    st.line_chart(past.assign(year=past["year"].astype(str)), x="year", y=TARGET,
-                  x_label="Harvest year", y_label="Yield (kg/ha)")
+    # Add the prediction as the last bar in the chart
+    chart.loc[len(data)] = [year, None, prediction]
+
+# 6. Show the past yields and the prediction in one chart
+st.write("**Yield by harvest year (kg/ha)**")
+chart["year"] = chart["year"].astype(int).astype(str)
+st.bar_chart(chart.astype({"Actual yield": float, "Predicted yield": float}), x="year",
+             y=["Actual yield", "Predicted yield"], color=["#2a78d6", "#eb6834"],
+             x_label="Harvest year", y_label="Yield (kg/ha)")
