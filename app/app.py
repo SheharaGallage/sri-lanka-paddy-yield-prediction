@@ -24,10 +24,10 @@ def load_files():
     return data, linear, catboost
 
 
-st.set_page_config(page_title="Paddy Yield Prediction", page_icon="🌾", layout="wide")
+st.set_page_config(page_title="Paddy Yield Prediction", layout="wide")
 data, linear, catboost = load_files()
 
-st.title("🌾 Sri Lanka Paddy Yield Prediction")
+st.title("Sri Lanka Paddy Yield Prediction")
 st.write("Predict the paddy yield of a district for the next season.")
 
 # 1. The user chooses a district and season in the left panel
