@@ -50,7 +50,8 @@ The ensemble was slightly better than Linear Regression in validation, but about
 
 ## Deployment
 
-The app runs locally.
+- Online app: https://sri-lanka-paddy-yield-prediction-l4d75lrz7apphukgeq5xrr.streamlit.app/
+- It also runs locally with the command above. If the online app is asleep, click the button to wake it up.
 
 ## Data sources
 
