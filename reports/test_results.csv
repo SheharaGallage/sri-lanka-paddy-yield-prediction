@@ -1,0 +1,9 @@
+model,years,MAE,RMSE,R2
+Same as last year,2019-2026,584.681,783.101,0.343
+Linear Regression,2019-2026,455.208,640.717,0.56
+CatBoost,2019-2026,479.586,663.873,0.528
+Voting ensemble,2019-2026,460.19,645.712,0.553
+Same as last year,without 2021-2022,487.654,649.669,0.511
+Linear Regression,without 2021-2022,362.799,486.875,0.725
+CatBoost,without 2021-2022,383.452,514.014,0.694
+Voting ensemble,without 2021-2022,364.752,492.737,0.719
