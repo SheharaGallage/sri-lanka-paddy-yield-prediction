@@ -1,0 +1,6 @@
+{
+  "depth": 5,
+  "learning_rate": 0.03,
+  "l2_leaf_reg": 1,
+  "trees": 500
+}

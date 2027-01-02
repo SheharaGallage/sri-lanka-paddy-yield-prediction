@@ -1,0 +1,5 @@
+model,MAE,RMSE,R2
+Same as last year,385.3578,530.2062,0.4987
+Linear Regression,321.9653,426.902,0.6784
+CatBoost (tuned),325.7114,434.1763,0.6669
+Voting ensemble,315.953,422.7998,0.6841
