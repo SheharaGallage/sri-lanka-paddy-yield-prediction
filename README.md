@@ -1,48 +1,58 @@
 # Sri Lanka Paddy Yield Prediction
 
-A machine learning project that predicts paddy yield (kg per hectare) for a district and season in Sri Lanka, using area sown, rainfall, temperature and past yields.
-
-Paddy is Sri Lanka's staple crop. Estimating yield can help with planning rice supply and imports.
-
-**Status:** the dataset is complete. Model training and the application are in progress.
+This project predicts the paddy yield (kg per hectare) of a district in Sri Lanka for the next Maha or Yala season. It uses past yields, area sown, rainfall and temperature.
 
 ## Dataset
 
-2,274 records covering 25 districts from 1979 to 2026, in the Maha and Yala seasons.
+2,274 records from 25 districts, 1979 to 2026.
 
-- **Dataset:** [sri_lanka_paddy_yield.csv](https://github.com/SheharaGallage/sri-lanka-paddy-yield-prediction/blob/main/data/processed/sri_lanka_paddy_yield.csv)
-- **Data card:** [data/README.md](data/README.md), with sources, columns and limitations
+- Dataset: [sri_lanka_paddy_yield.csv](https://github.com/SheharaGallage/sri-lanka-paddy-yield-prediction/blob/main/data/processed/sri_lanka_paddy_yield.csv)
+- Data card: [data/README.md](data/README.md)
 
-## Project structure
-
-```
-data/raw/               Original Excel files and monthly weather
-data/processed/         Cleaned data and the final dataset
-src/preprocessing.py    Cleans the paddy data
-src/add_weather.py      Adds rainfall and temperature
-```
-
-## Setup
-
-These commands are for Windows PowerShell and need Python 3.12.
+## Setup (Windows, Python 3.12)
 
 ```powershell
 git clone https://github.com/SheharaGallage/sri-lanka-paddy-yield-prediction.git
 cd sri-lanka-paddy-yield-prediction
 python -m venv .venv
-.venv\Scripts\python -m pip install pandas openpyxl
+.venv\Scripts\python -m pip install -r requirements.txt
 ```
 
-## Create the dataset
+## Run the app
 
 ```powershell
-.venv\Scripts\python src\preprocessing.py
-.venv\Scripts\python src\add_weather.py
+.venv\Scripts\python -m streamlit run app\app.py
 ```
 
-The weather data is already saved in `data/raw`, so nothing needs to be downloaded.
+Then open http://localhost:8501. The trained models are already in the `models` folder.
+
+## Run the other steps (optional)
+
+```powershell
+.venv\Scripts\python src\preprocessing.py   # clean the paddy data
+.venv\Scripts\python src\add_weather.py     # add rainfall and temperature
+.venv\Scripts\python src\train.py           # train the models (about 3 minutes)
+.venv\Scripts\python src\evaluate.py        # test results and charts
+```
+
+## Results
+
+The main model is a voting ensemble, which averages CatBoost and Linear Regression. Linear Regression is the baseline. The models were trained on data up to 2018 and tested on 2019 to 2026.
+
+| Model | MAE (kg/ha) | R² |
+|---|---|---|
+| Same as last year | 585 | 0.343 |
+| Linear Regression | 455 | 0.560 |
+| CatBoost | 480 | 0.528 |
+| Voting ensemble | 460 | 0.553 |
+
+The ensemble was slightly better than Linear Regression in validation, but about the same on the test years. The largest errors were in 2021/22, when yields dropped during the fertiliser import ban.
+
+## Deployment
+
+The app runs locally.
 
 ## Data sources
 
-- Department of Census and Statistics, Sri Lanka: [Paddy Statistics](https://www.statistics.gov.lk/Agriculture/StaticalInformation/PaddyStatistics)
-- [Open-Meteo](https://open-meteo.com/) Historical Weather API (ERA5)
+- [Department of Census and Statistics, Sri Lanka](https://www.statistics.gov.lk/Agriculture/StaticalInformation/PaddyStatistics)
+- [Open-Meteo Historical Weather API](https://open-meteo.com/)
